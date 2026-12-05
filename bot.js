@@ -16,6 +16,9 @@ const { groupsCommand, groupCommand } = require("./src/commands/group");
 
 // Services
 const { autoShare } = require("./src/service/autoShare");
+const { bot } = require("./src/controllers/botController");
+
+bot.launch().catch(console.error);
 
 // error handling
 process.on('uncaughtException', (err) => {
@@ -70,7 +73,7 @@ async function main() {
         }
 
         if (msg === "/stop") {
-            stopCommand(userId)
+            await stopCommand(event, userId)
             return;
         }
 
