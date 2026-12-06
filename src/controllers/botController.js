@@ -9,6 +9,7 @@ const {
     groupsCommand,
     groupCommand
 } = require("../commands/group");
+const { profitCommand } = require("../commands/profit");
 
 const bot = new Telegraf(process.env.BOT_TOKEN);
 
@@ -30,10 +31,22 @@ bot.use((ctx, next) => {
 const mainKeyboard = Markup.keyboard([
     ["▶️ Start Share", "🛑 Stop"],
     ["📊 Status", "⏱️ Delay"],
-    ["👥 Groups"],
+    ["👥 Groups", "💰 Profit"],
+    ["❌ Cancel"]
+]).resize();
+
+const profitKeyboard = Markup.keyboard([
+    ["➕ New Batch", "💵 Add Sale"],
+    ["📋 List Batch", "📊 Detail Profit"],
+    ["🔒 Close Batch", "🔙 Back"],
+    ["❌ Cancel"]
+]).resize();
+
+const groupKeyboard = Markup.keyboard([
+    ["👥 List Groups"],
     ["➕ Add Group", "➖ Remove Group"],
     ["📝 Set Group", "🔄 Reset Group"],
-    ["❌ Cancel"]
+    ["🔙 Back", "❌ Cancel"]
 ]).resize();
 
 // Menampilkan menu
@@ -87,7 +100,16 @@ bot.hears("⏱️ Delay", async (ctx) => {
 });
 
 // Groups
-bot.hears("👥 Groups", async (ctx) => {
+function openGroupMenu(ctx) {
+    waitingInput = null;
+    return ctx.reply(
+        "👥 Group Management\nSilakan pilih menu:",
+        groupKeyboard
+    );
+}
+bot.command("group", openGroupMenu);
+bot.hears("👥 Groups", openGroupMenu);
+bot.hears("👥 List Groups", async (ctx) => {
     waitingInput = null;
 
     await groupsCommand(eventAdapter(ctx));
@@ -126,6 +148,75 @@ bot.hears("🔄 Reset Group", async (ctx) => {
     );
 });
 
+function openProfitMenu(ctx) {
+    waitingInput = null;
+
+    return ctx.reply(
+        "💰 Profit Management\nSilakan pilih menu:",
+        profitKeyboard
+    );
+}
+
+bot.command("profit", openProfitMenu);
+
+bot.hears("💰 Profit", openProfitMenu);
+
+// New Batch
+bot.hears("➕ New Batch", async (ctx) => {
+    waitingInput = "profitNew";
+
+    await ctx.reply(
+        "Masukkan nama pet dan modal :\n" +
+        "Contoh: FR Frost Dragon 1200k"
+    );
+});
+
+// Add Sale
+bot.hears("💵 Add Sale", async (ctx) => {
+    waitingInput = "profitAdd";
+
+    await ctx.reply(
+        "Masukkan ID batch, nama pet, dan harga : \n" +
+        "Contoh: 001 FR Crow 650k"
+    );
+});
+
+// List Batch
+bot.hears("📋 List Batch", async (ctx) => {
+    waitingInput = null;
+
+    await profitCommand(
+        eventAdapter(ctx),
+        "/profit list"
+    );
+});
+
+// Detail Profit
+bot.hears("📊 Detail Profit", async (ctx) => {
+    waitingInput = "profitDetail";
+
+    await ctx.reply("Masukkan ID batch : \n" + 
+        "Contoh : 001"
+    );
+});
+
+// Close Batch
+bot.hears("🔒 Close Batch", async (ctx) => {
+    waitingInput = "profitClose";
+
+    await ctx.reply(
+        "Masukkan ID batch yang sudah selesai : \n" +
+        "Contoh : 001"
+    );
+});
+
+// Kembali ke menu utama
+bot.hears("🔙 Back", async (ctx) => {
+    waitingInput = null;
+
+    await ctx.reply("Menu utama", mainKeyboard);
+});
+
 // Cancel
 bot.hears("❌ Cancel", async (ctx) => {
     waitingInput = null;
@@ -143,6 +234,34 @@ bot.on("text", async (ctx) => {
 
     const action = waitingInput;
     waitingInput = null;
+
+    if (action === "profitNew") {
+    return profitCommand(
+        event,
+        `/profit new ${input}`
+    );
+    }
+
+    if (action === "profitAdd") {
+        return profitCommand(
+            event,
+            `/profit add ${input}`
+        );
+    }
+    
+    if (action === "profitDetail") {
+        return profitCommand(
+            event,
+            `/profit ${input}`
+        );
+    }
+    
+    if (action === "profitClose") {
+        return profitCommand(
+            event,
+            `/profit close ${input}`
+        );
+    }
 
     if (action === "share") {
         if (!/^https:\/\/t\.me\/[\w]+\/\d+\/?$/.test(input)) {

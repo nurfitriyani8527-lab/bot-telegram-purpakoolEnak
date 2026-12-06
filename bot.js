@@ -1,5 +1,5 @@
 require("dotenv").config();
-
+const { koneksi } = require("./src/config/database");
 const { NewMessage } = require("telegram/events");
 const fs = require("fs");
 const input = require("input");
@@ -18,8 +18,6 @@ const { groupsCommand, groupCommand } = require("./src/commands/group");
 const { autoShare } = require("./src/service/autoShare");
 const { bot } = require("./src/controllers/botController");
 
-bot.launch().catch(console.error);
-
 // error handling
 process.on('uncaughtException', (err) => {
     console.error('Uncaught Exception:', err);
@@ -32,6 +30,7 @@ process.on('unhandledRejection', (reason, promise) => {
 startServer();
 
 async function main() {
+    await koneksi();
     // await client.start({
     //     phoneNumber: async () => await input.text("Nomor: "),
     //     password: async () => await input.text("Password: "),
@@ -45,6 +44,7 @@ async function main() {
     await client.connect(); // kalau mau login ulang ini di comment
     console.log("Client connected 🚀");
     // console.log("Me:", await client.getMe());
+    bot.launch().catch(console.error);
 
     console.log("Login berhasil!");
 
@@ -93,4 +93,4 @@ async function main() {
 
     console.log("Bot siap 🔥 kirim link ke akun ini sendiri");
 }
-main();
+main().catch(console.error);
