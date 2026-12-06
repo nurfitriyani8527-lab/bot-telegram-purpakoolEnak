@@ -92,18 +92,20 @@ Harga: Rp${rupiah(price)}`
 
     // Menampilkan semua batch
     if (action === "list") {
-        const batches = await getAllBatches();     
-        const list = batches.map(batch =>
-            `${batch.id}. ${batch.barang}
-Modal: Rp${rupiah(batch.modal)}
-Untung Total: Rp${rupiah(batch.totalSales)}
-Status: ${batch.closed ? "Selesai" : "Aktif"}`
-        ).join("\n\n➖➖➖➖➖➖➖\n\n");
-
-        return sendNotification(
-            event,
-            list || "Belum ada batch."
-        );
+        const batches = await getAllBatches();
+    
+        const list = batches.map(batch => {
+            const totalSales = batch.sales.reduce(
+                (total, sale) => total + sale.price, 0
+            );
+        
+            return `${batch.id} - ${batch.barang}
+    Modal: Rp${rupiah(batch.modal)}
+    Pemasukan saat ini: Rp${rupiah(totalSales)}
+    Status: ${batch.closed ? "Selesai" : "Aktif"}`;
+        }).join("\n\n➖➖➖➖➖➖➖➖➖➖➖➖➖\n\n");
+    
+        return sendNotification(event, list || "Belum ada batch.");
     }
 
     // Menutup batch
