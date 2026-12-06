@@ -38,8 +38,8 @@ const mainKeyboard = Markup.keyboard([
 const profitKeyboard = Markup.keyboard([
     ["➕ New Batch", "💵 Add Sale"],
     ["📋 List Batch", "📊 Detail Profit"],
-    ["🔒 Close Batch", "🔙 Back"],
-    ["❌ Cancel"]
+    ["🔒 Close Batch", "🗑 Delete Batch"],
+    ["🔙 Back", "❌ Cancel"]
 ]).resize();
 
 const groupKeyboard = Markup.keyboard([
@@ -166,7 +166,7 @@ bot.hears("➕ New Batch", async (ctx) => {
     waitingInput = "profitNew";
 
     await ctx.reply(
-        "Masukkan nama pet dan modal :\n" +
+        "Masukkan nama barang dan modal :\n" +
         "Contoh: FR Frost Dragon 1200k"
     );
 });
@@ -176,8 +176,17 @@ bot.hears("💵 Add Sale", async (ctx) => {
     waitingInput = "profitAdd";
 
     await ctx.reply(
-        "Masukkan ID batch, nama pet, dan harga : \n" +
-        "Contoh: 001 FR Crow 650k"
+        "Masukkan nomor batch, nama barang, dan harga : \n" +
+        "Contoh: 1 FR Crow 650k"
+    );
+});
+
+// delete sale
+bot.hears("🗑 Delete Batch", async (ctx) => {
+    waitingInput = "profitDelete";
+
+    await ctx.reply(
+        "Masukkan nomor batch yang ingin dihapus:"
     );
 });
 
@@ -195,9 +204,7 @@ bot.hears("📋 List Batch", async (ctx) => {
 bot.hears("📊 Detail Profit", async (ctx) => {
     waitingInput = "profitDetail";
 
-    await ctx.reply("Masukkan ID batch : \n" + 
-        "Contoh : 001"
-    );
+    await ctx.reply("Masukkan nomor batch : \n");
 });
 
 // Close Batch
@@ -205,9 +212,7 @@ bot.hears("🔒 Close Batch", async (ctx) => {
     waitingInput = "profitClose";
 
     await ctx.reply(
-        "Masukkan ID batch yang sudah selesai : \n" +
-        "Contoh : 001"
-    );
+        "Masukkan nomor batch yang sudah selesai : \n" );
 });
 
 // Kembali ke menu utama
@@ -248,6 +253,13 @@ bot.on("text", async (ctx) => {
             `/profit add ${input}`
         );
     }
+
+    if (action === "profitDelete") {
+    return profitCommand(
+        event,
+        `/profit delete ${input}`
+    );
+}
     
     if (action === "profitDetail") {
         return profitCommand(

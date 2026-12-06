@@ -7,7 +7,7 @@ async function getBatch(id) {
     return await profits.findOne({ id });
 }
 
-async function createBatch(pet, modal) {
+async function createBatch(barang, modal) {
     const counter = await counters.findOneAndUpdate(
         { _id: "profit" },
         { $inc: { seq: 1 } },
@@ -17,11 +17,11 @@ async function createBatch(pet, modal) {
         }
     );
 
-    const id = String(counter.seq).padStart(3, "0");
+    const id = String(counter.seq);
 
     const batch = {
         id,
-        pet,
+        barang,
         modal,
         sales: [],
         closed: false,
@@ -33,13 +33,13 @@ async function createBatch(pet, modal) {
     return batch;
 }
 
-async function addSale(id, pet, price) {
+async function addSale(id, barang, price) {
     const result = await profits.updateOne(
         { id, closed: false },
         {
             $push: {
                 sales: {
-                    pet,
+                    barang,
                     price,
                     soldAt: new Date()
                 }
@@ -48,6 +48,12 @@ async function addSale(id, pet, price) {
     );
 
     return result.modifiedCount > 0;
+}
+
+async function deleteBatch(id) {
+    const result = await profits.deleteOne({ id });
+
+    return result.deletedCount > 0;
 }
 
 async function getAllBatches() {
@@ -90,6 +96,7 @@ async function closeBatch(id) {
 
 module.exports = {
     getBatch,
+    deleteBatch,
     createBatch,
     addSale,
     getAllBatches,
