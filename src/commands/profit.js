@@ -96,6 +96,7 @@ Harga: Rp${rupiah(price)}`
         const list = batches.map(batch =>
             `${batch.id}. ${batch.barang}
 Modal: Rp${rupiah(batch.modal)}
+Untung Total: Rp${rupiah(batch.totalSales)}
 Status: ${batch.closed ? "Selesai" : "Aktif"}`
         ).join("\n\n➖➖➖➖➖➖➖\n\n");
 
@@ -152,7 +153,7 @@ ${sales || "Belum ada penjualan"}
 
 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩
 
-Total: Rp${rupiah(batch.totalSales)}
+Untung Total: Rp${rupiah(batch.totalSales)}
 Selisih terhadap modal: Rp. ${rupiah(batch.profit)}
 Status: ${batch.closed ? "Selesai ✅" : "Aktif ☑️"}`
     );
