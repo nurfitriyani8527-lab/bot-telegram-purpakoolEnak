@@ -102,7 +102,7 @@ Harga: Rp${rupiah(price)}`
             return `${batch.id} - ${batch.barang}
     Modal: Rp${rupiah(batch.modal)}
     Pemasukan saat ini: Rp${rupiah(totalSales)}
-    Status: ${batch.closed ? "Selesai" : "Aktif"}`;
+    Status: ${batch.closed ? "Selesai ✅" : "Aktif ☑️"}`;
         }).join("\n\n➖➖➖➖➖➖➖➖➖➖➖➖➖\n\n");
     
         return sendNotification(event, list || "Belum ada batch.");
