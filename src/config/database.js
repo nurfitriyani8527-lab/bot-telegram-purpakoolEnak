@@ -5,9 +5,16 @@ const mongoClient = new MongoClient(uri);
 
 const database = mongoClient.db("userBot");
 
+let connected = false;
+
+
 async function koneksi() {
+    if (connected) return;
+
     await mongoClient.connect();
-    console.log("Berhasil terhubung ke MongoDB Atlas!");
+    connected = true;
+
+    console.log("MongoDB terhubung!");
 }
 
 module.exports = { koneksi, database };
