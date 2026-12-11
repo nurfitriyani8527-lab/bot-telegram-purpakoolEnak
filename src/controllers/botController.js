@@ -10,8 +10,19 @@ const {
     groupCommand
 } = require("../commands/group");
 const { profitCommand } = require("../commands/profit");
+const { wtbCommand } = require("../commands/wtb");
+const {
+    setWtbNotifier
+} = require("../service/wtbService");
 
 const bot = new Telegraf(process.env.BOT_TOKEN);
+
+setWtbNotifier(async message => {
+    await bot.telegram.sendMessage(
+        process.env.OWNER_ID,
+        message
+    );
+});
 
 let waitingInput = null;
 
@@ -32,6 +43,7 @@ const mainKeyboard = Markup.keyboard([
     ["▶️ Start Share", "🛑 Stop"],
     ["📊 Status", "⏱️ Delay"],
     ["👥 Groups", "💰 Profit"],
+    ["🛒 WTB"],
     ["❌ Cancel"]
 ]).resize();
 
@@ -46,6 +58,12 @@ const groupKeyboard = Markup.keyboard([
     ["👥 List Groups"],
     ["➕ Add Group", "➖ Remove Group"],
     ["📝 Set Group", "🔄 Reset Group"],
+    ["🔙 Back", "❌ Cancel"]
+]).resize();
+
+const wtbKeyboard = Markup.keyboard([
+    ["➕ New WTB", "📋 List WTB"],
+    ["🔎 Detail WTB", "🛑 Stop WTB"],
     ["🔙 Back", "❌ Cancel"]
 ]).resize();
 
@@ -229,6 +247,87 @@ bot.hears("❌ Cancel", async (ctx) => {
     await ctx.reply("Perintah dibatalkan.");
 });
 
+bot.command("wtb", async ctx => {
+    await wtbCommand(
+        eventAdapter(ctx),
+        ctx.message.text,
+        String(ctx.from.id)
+    );
+});
+
+// Membuka menu WTB
+function openWtbMenu(ctx) {
+    waitingInput = null;
+
+    return ctx.reply(
+        "🛒 WTB Price Monitor\n\n" +
+        "Pilih fitur yang ingin digunakan:",
+        wtbKeyboard
+    );
+}
+
+bot.command("wtb", async (ctx) => {
+    const message = ctx.message.text.trim();
+
+    // /wtb saja membuka menu
+    if (message === "/wtb" || message === "/wtb@" + ctx.botInfo.username) {
+        return openWtbMenu(ctx);
+    }
+
+    // Command WTB langsung tetap bisa digunakan
+    return wtbCommand(
+        eventAdapter(ctx),
+        message,
+        String(ctx.from.id)
+    );
+});
+
+bot.hears("🛒 WTB", openWtbMenu);
+
+// New WTB
+bot.hears("➕ New WTB", async (ctx) => {
+    waitingInput = "wtbNew";
+
+    await ctx.reply(
+        "➕ Buat pencarian WTB\n\n" +
+        "Masukkan nama pet dan harga maksimal.\n\n" +
+        "Contoh:\n" +
+        "fr frost dragon 1200k"
+    );
+});
+
+// List WTB
+bot.hears("📋 List WTB", async (ctx) => {
+    waitingInput = null;
+
+    await wtbCommand(
+        eventAdapter(ctx),
+        "/wtb list",
+        String(ctx.from.id)
+    );
+});
+
+// Detail WTB
+bot.hears("🔎 Detail WTB", async (ctx) => {
+    waitingInput = "wtbDetail";
+
+    await ctx.reply(
+        "Masukkan ID pencarian WTB.\n\n" +
+        "Contoh: 1"
+    );
+});
+
+// Stop WTB
+bot.hears("🛑 Stop WTB", async (ctx) => {
+    waitingInput = "wtbStop";
+
+    await ctx.reply(
+        "Masukkan ID WTB yang ingin dihentikan.\n\n" +
+        "Contoh: 1\n\n" +
+        "Ketik ALL untuk menghentikan semua pencarian."
+    );
+});
+
 // Menangkap input setelah tombol ditekan
 bot.on("text", async (ctx) => {
     if (!waitingInput) return;
@@ -240,6 +339,7 @@ bot.on("text", async (ctx) => {
     const action = waitingInput;
     waitingInput = null;
 
+    // profit
     if (action === "profitNew") {
     return profitCommand(
         event,
@@ -275,6 +375,40 @@ bot.on("text", async (ctx) => {
         );
     }
 
+    if (action === "wtb") {
+        await wtbCommand(event, input, userId);
+    }
+
+    // WTB
+    if (action === "wtbNew") {
+        return wtbCommand(event, `/wtb ${input}`, userId);
+    }
+
+    if (action === "wtbDetail") {
+        if (!/^\d+$/.test(input)) {
+            waitingInput = "wtbDetail";
+            return ctx.reply("❌ ID tidak valid. Contoh: 1");
+        }
+
+        return wtbCommand(event, `/wtb ${input}`, userId);
+    }
+
+    if (action === "wtbStop") {
+        if (input.toLowerCase() === "all") {
+            return wtbCommand(event, "/wtb stop", userId);
+        }
+
+        if (!/^\d+$/.test(input)) {
+            waitingInput = "wtbStop";
+            return ctx.reply(
+                "❌ ID tidak valid.\nMasukkan ID seperti 1 atau ALL."
+            );
+        }
+
+        return wtbCommand(event, `/wtb stop ${input}`, userId);
+    }
+
+    // auto share
     if (action === "share") {
         if (!/^https:\/\/t\.me\/[\w]+\/\d+\/?$/.test(input)) {
             waitingInput = "share";
@@ -285,6 +419,7 @@ bot.on("text", async (ctx) => {
 
         autoShare(event, input, userId).catch(console.error);
 
+    // delay
     } else if (action === "delay") {
         await delayCommand(
             event,
@@ -292,6 +427,7 @@ bot.on("text", async (ctx) => {
             userId
         );
 
+    // group
     } else {
         await groupCommand(
             event,
