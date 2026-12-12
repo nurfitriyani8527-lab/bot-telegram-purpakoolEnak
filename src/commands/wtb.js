@@ -181,7 +181,7 @@ async function wtbCommand(event, msg, userId) {
         `Pet: ${pet}\n` +
         `Budget maksimal: ${budgetLabel}\n\n` +
         `coba diperhatiin sekali lagi apakah ada typo validasinya lumayan ketat nih bos 🙏\n\n` +
-        `Sedang memeriksa riwayat pesan 7 hari terakhir dan memantau postingan baru.\n` +
+        `Sedang memeriksa riwayat pesan 2 hari terakhir dan memantau postingan baru.\n` +
         `Pencarian berhenti otomatis saat menemukan satu postingan yang cocok.\n\n` +
         `okeh ditunggu ya!`
     );

@@ -11,7 +11,7 @@ const processedMessages = new Map();
 let listenerRegistered = false;
 let notifyOwner = null;
 
-const OFFLINE_DAYS = 7;
+const OFFLINE_DAYS = 2;
 const HISTORY_LIMIT = 100;
 
 // Dipanggil controller untuk mengirim notifikasi melalui bot Telegraf.
@@ -173,7 +173,7 @@ function getMessageKey(message) {
     return `${chatId}:${message.id}`;
 }
 
-function isWithinSevenDays(message) {
+function isWithinTwoDays(message) {
     const cutoff = Math.floor(
         (Date.now() - OFFLINE_DAYS * 24 * 60 * 60 * 1000) / 1000
     );
@@ -181,14 +181,39 @@ function isWithinSevenDays(message) {
     return Number(message.date || 0) >= cutoff;
 }
 
+
 async function sendResult(search, message, groupName, price) {
+    let messageLink = "Link tidak tersedia";
+
+    try {
+        const peer = message.peerId;
+
+        if (peer.className === "PeerChannel") {
+            const channelId = peer.channelId.toString();
+
+            // Ambil informasi grup/channel
+            const entity = await client.getEntity(peer);
+
+            if (entity.username) {
+                // Grup publik
+                messageLink = `https://t.me/${entity.username}/${message.id}`;
+            } else {
+                // Grup private
+                messageLink = `https://t.me/c/${channelId}/${message.id}`;
+            }
+        }
+    } catch (error) {
+        console.error("Gagal membuat link pesan:", error.message);
+    }
+
     const resultText =
         `🎯 WTB DITEMUKAN!\n\n` +
         `ID: ${search.id}\n` +
         `Pet: ${search.pet}\n` +
         `Budget: ${search.budgetLabel}\n` +
         `Grup: ${groupName}\n\n` +
-        `Postingan:\n${message.message || "(media tanpa teks)"}`;
+        `Postingan:\n${message.message || "(media tanpa teks)"}\n\n` +
+        `Link: ${messageLink}`;
 
     if (notifyOwner) {
         await notifyOwner(resultText);
@@ -204,6 +229,7 @@ async function sendResult(search, message, groupName, price) {
                     group: groupName,
                     messageId: message.id,
                     text: message.message || "",
+                    link: messageLink,
                     price
                 }
             }
@@ -213,6 +239,7 @@ async function sendResult(search, message, groupName, price) {
     activeSearches.delete(search.id);
     processedMessages.delete(search.id);
 }
+
 
 
 async function checkMessage(message, groupName) {
@@ -300,7 +327,7 @@ async function scanHistory(search, groupMap) {
                 for (const message of messages) {
                     if (!message || !message.id) continue;
 
-                    if (Number(message.date || 0) < cutoff) {
+                    if (!isWithinTwoDays(message)) {
                         reachedCutoff = true;
                         continue;
                     }
