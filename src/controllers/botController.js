@@ -5,10 +5,7 @@ const { botState } = require("../state/botState");
 const { statusCommand } = require("../commands/status");
 const { delayCommand } = require("../commands/delay");
 const { stopCommand } = require("../commands/stop");
-const {
-    groupsCommand,
-    groupCommand
-} = require("../commands/group");
+const { groupsCommand, getJoinedGroups, addTargetGroup, removeTargetGroup } = require("../commands/group");
 const { profitCommand } = require("../commands/profit");
 const { wtbCommand } = require("../commands/wtb");
 const {
@@ -55,9 +52,8 @@ const profitKeyboard = Markup.keyboard([
 ]).resize();
 
 const groupKeyboard = Markup.keyboard([
-    ["👥 List Groups"],
+    ["📋 List Groups"],
     ["➕ Add Group", "➖ Remove Group"],
-    ["📝 Set Group", "🔄 Reset Group"],
     ["🔙 Back", "❌ Cancel"]
 ]).resize();
 
@@ -120,14 +116,18 @@ bot.hears("⏱️ Delay", async (ctx) => {
 // Groups
 function openGroupMenu(ctx) {
     waitingInput = null;
+
     return ctx.reply(
         "👥 Group Management\nSilakan pilih menu:",
         groupKeyboard
     );
 }
+
 bot.command("group", openGroupMenu);
 bot.hears("👥 Groups", openGroupMenu);
-bot.hears("👥 List Groups", async (ctx) => {
+
+// List Groups
+bot.hears("📋 List Groups", async (ctx) => {
     waitingInput = null;
 
     await groupsCommand(eventAdapter(ctx));
@@ -135,36 +135,108 @@ bot.hears("👥 List Groups", async (ctx) => {
 
 // Add Group
 bot.hears("➕ Add Group", async (ctx) => {
-    waitingInput = "add";
+    waitingInput = null;
 
-    await ctx.reply("Masukkan username grup:");
+    try {
+        const joinedGroups = await getJoinedGroups();
+
+        const availableGroups = joinedGroups.filter(group =>
+            !botState.targetGroups.some(target =>
+                target.id === group.id
+            )
+        );
+
+        if (availableGroups.length === 0) {
+            return ctx.reply(
+                "Tidak ada grup baru untuk ditambahkan."
+            );
+        }
+
+        const buttons = availableGroups.map(group => [
+            Markup.button.callback(
+                `➕ ${group.title}`,
+                `group_add:${group.id}`
+            )
+        ]);
+
+        await ctx.reply(
+            "Pilih grup yang ingin dijadikan target auto-share:",
+            Markup.inlineKeyboard(buttons)
+        );
+
+    } catch (err) {
+        console.error("Gagal mengambil grup:", err);
+
+        await ctx.reply(
+            "❌ Gagal mengambil daftar grup akun userbot."
+        );
+    }
 });
 
 // Remove Group
 bot.hears("➖ Remove Group", async (ctx) => {
-    waitingInput = "remove";
-
-    await ctx.reply("Masukkan username grup:");
-});
-
-// Set Group
-bot.hears("📝 Set Group", async (ctx) => {
-    waitingInput = "set";
-
-    await ctx.reply(
-        "Masukkan daftar grup.\nContoh: @grup1 @grup2"
-    );
-});
-
-// Reset Group
-bot.hears("🔄 Reset Group", async (ctx) => {
     waitingInput = null;
 
-    await groupCommand(
-        eventAdapter(ctx),
-        "/group reset"
+    const targetGroups = botState.targetGroups;
+
+    if (targetGroups.length === 0) {
+        return ctx.reply("Belum ada grup target untuk dihapus.");
+    }
+
+    const buttons = targetGroups.map(group => [
+        Markup.button.callback(
+            `➖ ${group.title}`,
+            `group_remove:${group.id}`
+        )
+    ]);
+
+    await ctx.reply(
+        "Pilih grup yang ingin dihapus dari target auto-share:",
+        Markup.inlineKeyboard(buttons)
     );
 });
+
+// Callback Add Group
+bot.action(/^group_add:(.+)$/, async (ctx) => {
+    const groupId = ctx.match[1];
+
+    try {
+        const result = await addTargetGroup(groupId);
+
+        await ctx.answerCbQuery(
+            result.success ? "Berhasil ditambahkan!" : result.message
+        );
+
+        await ctx.editMessageText(
+            result.success
+                ? `✅ ${result.message}`
+                : `⚠️ ${result.message}`
+        );
+
+    } catch (err) {
+        console.error("Gagal menambahkan grup:", err);
+
+        await ctx.answerCbQuery("Terjadi kesalahan.");
+    }
+});
+
+// Callback Remove Group
+bot.action(/^group_remove:(.+)$/, async (ctx) => {
+    const groupId = ctx.match[1];
+
+    const result = removeTargetGroup(groupId);
+
+    await ctx.answerCbQuery(
+        result.success ? "Berhasil dihapus!" : result.message
+    );
+
+    await ctx.editMessageText(
+        result.success
+            ? `✅ ${result.message}`
+            : `⚠️ ${result.message}`
+    );
+});
+
 
 function openProfitMenu(ctx) {
     waitingInput = null;
@@ -425,13 +497,6 @@ bot.on("text", async (ctx) => {
             event,
             `/delay ${input}`,
             userId
-        );
-
-    // group
-    } else {
-        await groupCommand(
-            event,
-            `/group ${action} ${input}`
         );
     }
 });

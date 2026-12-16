@@ -5,6 +5,7 @@ const DEFAULT_GROUPS = [
 
 const botState = {
     groups: [...DEFAULT_GROUPS],
+    targetGroups: [],
     runningUsers: {},
     userStatus: {},
     delayLoop: 480000
